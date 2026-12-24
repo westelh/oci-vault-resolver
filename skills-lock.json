@@ -3,10 +3,10 @@
   "skills": {
     "agent-workflow": {
       "source": "westelh/agent-rules",
-      "ref": "v0.1.0",
+      "ref": "v0.5.0",
       "sourceType": "github",
       "skillPath": "skills/agent-workflow/SKILL.md",
-      "computedHash": "787985a687559ad70cfc0c9c2d4b2ed8bfd2b35cff11fa042c0a1900470f4fd1",
+      "computedHash": "6de1272aa1baf3bbb2da46e5c419c9a6ee5b43a4bc97659bb520275c624b9991",
       "via": "."
     }
   }
