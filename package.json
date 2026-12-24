@@ -7,7 +7,7 @@
     {
       "source": "westelh/agent-rules",
       "skills": ["agent-workflow"],
-      "ref": "v0.1.0"
+      "ref": "v0.5.0"
     }
   ]
 }
