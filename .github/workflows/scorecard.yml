@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "23 19 * * 2"
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read
@@ -38,3 +39,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           sarif_file: results.sarif
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.json
+          results_format: json
+      - run: jq . results.json
