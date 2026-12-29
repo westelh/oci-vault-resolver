@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -130,34 +134,51 @@ func TestWriteRejectsUnmanagedSecretWithoutWrite(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		mutate func(*corev1.Secret)
+		reason string
 	}{
-		{"missing marker", func(s *corev1.Secret) { delete(s.Annotations, managedByKey) }},
-		{"no annotations", func(s *corev1.Secret) { s.Annotations = nil }},
-		{"different marker value", func(s *corev1.Secret) { s.Annotations[managedByKey] = "resolver-b" }},
-		{"empty marker value", func(s *corev1.Secret) { s.Annotations[managedByKey] = "" }},
+		{"missing marker", func(s *corev1.Secret) { delete(s.Annotations, managedByKey) }, "marker_missing_or_different"},
+		{"no annotations", func(s *corev1.Secret) { s.Annotations = nil }, "marker_missing_or_different"},
+		{"different marker value", func(s *corev1.Secret) { s.Annotations[managedByKey] = "resolver-b" }, "marker_missing_or_different"},
+		{"empty marker value", func(s *corev1.Secret) { s.Annotations[managedByKey] = "" }, "marker_missing_or_different"},
 		// v0.1.x marked the SecretStore it wrote with this key. A Secret that
 		// carries only the old key was not written by this resolver.
 		{"old marker key", func(s *corev1.Secret) {
 			delete(s.Annotations, managedByKey)
 			s.Annotations["my-cloud.westelh.dev/managed-by"] = "resolver-a"
-		}},
+		}, "marker_missing_or_different"},
 		{"owner reference", func(s *corev1.Secret) {
 			s.OwnerReferences = []metav1.OwnerReference{{APIVersion: "v1", Kind: "ConfigMap", Name: "owner", UID: "uid"}}
-		}},
-		{"non-opaque type", func(s *corev1.Secret) { s.Type = corev1.SecretTypeDockerConfigJson }},
-		{"immutable", func(s *corev1.Secret) { immutable := true; s.Immutable = &immutable }},
+		}, "owner_reference"},
+		{"non-opaque type", func(s *corev1.Secret) { s.Type = corev1.SecretTypeDockerConfigJson }, "not_opaque"},
+		{"immutable", func(s *corev1.Secret) { immutable := true; s.Immutable = &immutable }, "immutable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			existing := managedSecret()
+			existing.Data = map[string][]byte{"config": []byte("old-content"), "stale": []byte("stale-content")}
 			tc.mutate(existing)
 			client := fake.NewClientset(existing.DeepCopy())
 			writes := recordWrites(client)
-			err := (SecretWriter{Client: client}).Write(context.Background(), testConfig(), []byte(`{}`))
+			err := (SecretWriter{Client: client}).Write(context.Background(), testConfig(), []byte(`{"new":"new-content"}`))
 			if !errors.Is(err, ErrSecretOwnership) || len(*writes) != 0 {
 				t.Fatalf("err=%v writes=%v", err, *writes)
 			}
-			if after := getTarget(t, client); string(after.Data["config"]) != `{"old":true}` {
+			if after := getTarget(t, client); string(after.Data["config"]) != "old-content" {
 				t.Fatalf("Secret changed: %v", after.Data)
+			}
+
+			var out bytes.Buffer
+			logFailure(slog.New(slog.NewJSONHandler(&out, nil)), atStage("secret_write", err))
+			var entry map[string]any
+			if err := json.Unmarshal(out.Bytes(), &entry); err != nil {
+				t.Fatal(err)
+			}
+			if entry["reason"] != tc.reason || entry["error_type"] != "secret_ownership_conflict" {
+				t.Fatalf("log=%s want reason %q", out.String(), tc.reason)
+			}
+			for _, leaked := range []string{"old-content", "stale-content", "new-content", "resolver-a", "resolver-b"} {
+				if strings.Contains(out.String(), leaked) {
+					t.Fatalf("log contains %q: %s", leaked, out.String())
+				}
 			}
 		})
 	}
