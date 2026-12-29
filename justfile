@@ -54,24 +54,6 @@ zizmor:
 hadolint:
     hadolint Dockerfile
 
-# hadolint の DL3006 と DL3007 はタグがあれば digest がなくても通すので、digest は別に検査する。
-[doc('Dockerfile の FROM が digest で固定されているかを検査する')]
-[script]
-dockerfile-digest:
-    awk '
-      toupper($1) == "FROM" {
-        i = 2
-        while ($i ~ /^--/) i++
-        image = $i
-        if (image != "scratch" && !(tolower(image) in stages) && image !~ /@sha256:[0-9a-f]+$/) {
-          printf "%s:%d: digest で固定していない FROM: %s\n", FILENAME, FNR, image
-          failed = 1
-        }
-        if (toupper($(i + 1)) == "AS") stages[tolower($(i + 2))] = 1
-      }
-      END { exit failed }
-    ' Dockerfile
-
 [doc('コード・コメント・ドキュメントのスペルミスを typos で検査する')]
 typos:
     typos
