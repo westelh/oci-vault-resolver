@@ -23,6 +23,21 @@ var (
 	ErrSecretConflict  = errors.New("the Kubernetes Secret was changed concurrently")
 )
 
+// ownershipReason is logged, so it must not carry Secret data or annotation values.
+type ownershipReason string
+
+const (
+	reasonMarker         ownershipReason = "marker_missing_or_different"
+	reasonOwnerReference ownershipReason = "owner_reference"
+	reasonNotOpaque      ownershipReason = "not_opaque"
+	reasonImmutable      ownershipReason = "immutable"
+)
+
+type ownershipError struct{ reason ownershipReason }
+
+func (e ownershipError) Error() string { return ErrSecretOwnership.Error() + ": " + string(e.reason) }
+func (e ownershipError) Unwrap() error { return ErrSecretOwnership }
+
 type SecretWriter struct{ Client kubernetes.Interface }
 
 // Write creates the Secret named by cfg.KubernetesSecretName, or replaces it
@@ -72,16 +87,16 @@ func (w SecretWriter) Write(ctx context.Context, cfg Config, content []byte) err
 // the marker value matches, nothing owns it, and its immutable type is Opaque.
 func checkManaged(secret *corev1.Secret, managedBy string) error {
 	if value, ok := secret.Annotations[managedByKey]; !ok || value != managedBy {
-		return fmt.Errorf("%w: managed-by annotation is missing or different", ErrSecretOwnership)
+		return ownershipError{reasonMarker}
 	}
 	if len(secret.OwnerReferences) != 0 {
-		return fmt.Errorf("%w: Secret has an owner reference", ErrSecretOwnership)
+		return ownershipError{reasonOwnerReference}
 	}
 	if secret.Type != corev1.SecretTypeOpaque {
-		return fmt.Errorf("%w: Secret type is not Opaque", ErrSecretOwnership)
+		return ownershipError{reasonNotOpaque}
 	}
 	if secret.Immutable != nil && *secret.Immutable {
-		return fmt.Errorf("%w: Secret is immutable", ErrSecretOwnership)
+		return ownershipError{reasonImmutable}
 	}
 	return nil
 }

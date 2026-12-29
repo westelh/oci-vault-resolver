@@ -25,19 +25,29 @@ var version = "dev"
 
 func main() {
 	if err := run(context.Background(), os.Args[1:]); err != nil {
-		var status any
-		var reqID any
-		var serviceErr common.ServiceError
-		var apiStatus apierrors.APIStatus
-		if errors.As(err, &serviceErr) {
-			status = serviceErr.GetHTTPStatusCode()
-			reqID = serviceErr.GetOpcRequestID()
-		} else if errors.As(err, &apiStatus) {
-			status = apiStatus.Status().Code
-		}
-		slog.Error("resolver failed", "stage", failureStage(err), "error_type", classify(err), "http_status", status, "request_id", reqID)
+		logFailure(slog.Default(), err)
 		os.Exit(1)
 	}
+}
+
+// logFailure leaves out the error text, which can carry response bodies or credentials.
+func logFailure(logger *slog.Logger, err error) {
+	var status any
+	var reqID any
+	var serviceErr common.ServiceError
+	var apiStatus apierrors.APIStatus
+	if errors.As(err, &serviceErr) {
+		status = serviceErr.GetHTTPStatusCode()
+		reqID = serviceErr.GetOpcRequestID()
+	} else if errors.As(err, &apiStatus) {
+		status = apiStatus.Status().Code
+	}
+	attrs := []any{"stage", failureStage(err), "error_type", classify(err), "http_status", status, "request_id", reqID}
+	var ownershipErr ownershipError
+	if errors.As(err, &ownershipErr) {
+		attrs = append(attrs, "reason", string(ownershipErr.reason))
+	}
+	logger.Error("resolver failed", attrs...)
 }
 
 func run(parent context.Context, args []string) error {
