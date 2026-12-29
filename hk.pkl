@@ -42,6 +42,11 @@ local zizmor = new Config.Step {
   check = "just zizmor"
 }
 
+local hadolint = new Config.Step {
+  glob = "Dockerfile"
+  check = "just hadolint"
+}
+
 hooks {
   ["pre-commit"] {
     stash = "git"
@@ -51,6 +56,7 @@ hooks {
       ["lint"] = lint
       ["actionlint"] = actionlint
       ["zizmor"] = zizmor
+      ["hadolint"] = hadolint
       ["typos"] = typos
     }
   }
@@ -62,6 +68,7 @@ hooks {
       ["lint"] = lint
       ["actionlint"] = actionlint
       ["zizmor"] = zizmor
+      ["hadolint"] = hadolint
       ["typos"] = typos
       ["test"] = test
     }

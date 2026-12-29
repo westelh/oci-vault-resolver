@@ -81,6 +81,31 @@
       "algorithm": "sha256"
     },
     {
+      "id": "github_release/github.com/hadolint/hadolint/v2.17.0/hadolint-linux-arm64",
+      "checksum": "10253E832D05A2A0ABEAE267260D2B046517B7E6249340F55672B6EB300F6ECF",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/hadolint/hadolint/v2.17.0/hadolint-linux-x86_64",
+      "checksum": "F6B18723466C74B16396A3D9A7018A7822592978A7246DDB6F4E2DE1357706B3",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/hadolint/hadolint/v2.17.0/hadolint-macos-arm64",
+      "checksum": "BB33421EB8104943F62039656AEB8396A2FBC129A3F83F658217C54CA10C04F2",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/hadolint/hadolint/v2.17.0/hadolint-macos-x86_64",
+      "checksum": "E72F0589BDC81A19CC83E4F5CA2F8C74BE812FC6C158AACC04A3B56CFE944DC4",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/hadolint/hadolint/v2.17.0/hadolint-windows-x86_64.exe",
+      "checksum": "C091485E4F0AFF4756FB55162F47DE3188E052F80DCC2FAF01B456AB3BD0795A",
+      "algorithm": "sha256"
+    },
+    {
       "id": "github_release/github.com/jdx/hk/v2.13.0/hk-aarch64-apple-darwin.tar.gz",
       "checksum": "64EFC441DC0858A175909FD6253DDD6C540DA80E7D1BD2A2AD0EC9C0CDAB3D97",
       "algorithm": "sha256"

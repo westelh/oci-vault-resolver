@@ -50,6 +50,10 @@ actionlint:
 zizmor:
     zizmor .github
 
+[doc('Dockerfile を hadolint で検査する')]
+hadolint:
+    hadolint Dockerfile
+
 [doc('コード・コメント・ドキュメントのスペルミスを typos で検査する')]
 typos:
     typos
