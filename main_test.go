@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"testing"
+
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
 type testServiceError struct{ status int }
@@ -55,6 +58,28 @@ func TestClassifyNetworkErrorsWithoutDetails(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := classify(tc.err); got != tc.want {
 				t.Fatalf("classify()=%q want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestResponseMetadata(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		err           error
+		wantStatus    any
+		wantRequestID any
+	}{
+		{"OCI service error", testServiceError{status: 503}, 503, "request-id"},
+		{"Kubernetes 409", fmt.Errorf("%w: %w", ErrSecretConflict, apierrors.NewConflict(secretsResource, testSecretName, errors.New("stale resourceVersion"))), int32(409), nil},
+		{"Kubernetes 403", apierrors.NewForbidden(secretsResource, testSecretName, errors.New("denied")), int32(403), nil},
+		{"Kubernetes 404", apierrors.NewNotFound(secretsResource, testSecretName), int32(404), nil},
+		{"no response", context.DeadlineExceeded, nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			status, requestID := responseMetadata(atStage("secret_write", fmt.Errorf("update Secret: %w", tc.err)))
+			if status != tc.wantStatus || requestID != tc.wantRequestID {
+				t.Fatalf("responseMetadata()=(%v, %v) want (%v, %v)", status, requestID, tc.wantStatus, tc.wantRequestID)
 			}
 		})
 	}

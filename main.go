@@ -32,22 +32,25 @@ func main() {
 
 // logFailure leaves out the error text, which can carry response bodies or credentials.
 func logFailure(logger *slog.Logger, err error) {
-	var status any
-	var reqID any
-	var serviceErr common.ServiceError
-	var apiStatus apierrors.APIStatus
-	if errors.As(err, &serviceErr) {
-		status = serviceErr.GetHTTPStatusCode()
-		reqID = serviceErr.GetOpcRequestID()
-	} else if errors.As(err, &apiStatus) {
-		status = apiStatus.Status().Code
-	}
+	status, reqID := responseMetadata(err)
 	attrs := []any{"stage", failureStage(err), "error_type", classify(err), "http_status", status, "request_id", reqID}
 	var ownershipErr ownershipError
 	if errors.As(err, &ownershipErr) {
 		attrs = append(attrs, "reason", string(ownershipErr.reason))
 	}
 	logger.Error("resolver failed", attrs...)
+}
+
+func responseMetadata(err error) (status, requestID any) {
+	var serviceErr common.ServiceError
+	if errors.As(err, &serviceErr) {
+		return serviceErr.GetHTTPStatusCode(), serviceErr.GetOpcRequestID()
+	}
+	var apiStatus apierrors.APIStatus
+	if errors.As(err, &apiStatus) {
+		return apiStatus.Status().Code, nil
+	}
+	return nil, nil
 }
 
 func run(parent context.Context, args []string) error {

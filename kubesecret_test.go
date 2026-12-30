@@ -162,6 +162,9 @@ func TestWriteRejectsUnmanagedSecretWithoutWrite(t *testing.T) {
 			if !errors.Is(err, ErrSecretOwnership) || len(*writes) != 0 {
 				t.Fatalf("err=%v writes=%v", err, *writes)
 			}
+			if got := classify(err); got != "secret_ownership_conflict" {
+				t.Fatalf("classify()=%q", got)
+			}
 			if after := getTarget(t, client); string(after.Data["config"]) != "old-content" {
 				t.Fatalf("Secret changed: %v", after.Data)
 			}
