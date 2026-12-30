@@ -1,7 +1,7 @@
 {
   "private": true,
   "devDependencies": {
-    "skills": "1.7.6"
+    "skills": "1.13.1"
   },
   "skills": [
     {
